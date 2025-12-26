@@ -19,13 +19,11 @@ A **Madrih Job Board** egy webalapú platform, amelyet a **Hasomer Hacair** ifj�
 
 ---
 
-## 🚀 Funkciók (MVP + v1.5)
+## 🚀 Funkciók (MVP)
 
 ### Madrihok számára
 - ✅ Regisztráció és többlépcsős profil létrehozás
 - ✅ Madrihi tapasztalatok és képességek megadása
-- ✅ **Kettős szerep (v1.5):** Madrih felhasználó létrehozhat munkaadói profilt is
-- ✅ **Szerepváltás (v1.5):** Egyszerű váltás madrih és munkaadói szerepek között
 - ✅ Állásböngészés szűrési lehetőségekkel
 - ✅ Jelentkezés állásokra motivációs levéllel
 - ✅ Jelentkezések követése (státusz: elküldve, megtekintve, elfogadva)
@@ -33,12 +31,7 @@ A **Madrih Job Board** egy webalapú platform, amelyet a **Hasomer Hacair** ifj�
 
 ### Munkaadók számára
 - ✅ Regisztráció és profil létrehozása
-- ✅ **Kettős szerep (v1.5):** Munkaadó felhasználó létrehozhat madrih profilt is
 - ✅ Állás hirdetés feladása (ingyenes aktív madrihoknak)
-- ✅ **Hirdetés életciklus (v1.5):** Hirdetések automatikusan lejárnak N nap után (tier szerint)
-- ✅ **Újraindítási rendszer (v1.5):** Lejárt hirdetések újraindítása (max M alkalom, tier szerint)
-- ✅ **Fizetős kiegészítők (v1.4):** Email értesítő, elsőbbségi megjelenés, adomány
-- ✅ **Előfizetések (v1.4):** Havi előfizetés korlátlan hirdetéssel
 - ✅ Jelentkezők böngészése és profilok megtekintése
 - ✅ Jelentkezők kiválasztása (elfogadás/elutasítás)
 - ✅ Madrihok értékelése a munka után
@@ -48,10 +41,6 @@ A **Madrih Job Board** egy webalapú platform, amelyet a **Hasomer Hacair** ifj�
 - ✅ Állás hirdetések validálása
 - ✅ Felhasználó kezelés (szerepkörök, státuszok)
 - ✅ Platform statisztikák és analitika
-- ✅ **Admin-szerkeszthető kategóriák (v1.5):** Minden dropdown érték konfigurálható
-- ✅ **Enum externalizáció (v1.5):** Munka kategóriák, skill-ek, régiók, nyelvek szerkeszthetők
-- ✅ **Nyelvi kezelés (v1.5):** Új nyelvek hozzáadása, fordítások kezelése
-- ✅ **Árképzési konfiguráció (v1.4):** Kiegészítők árazása munkaadói szintenként
 - ✅ Manuális összekapcsolások szükség esetén
 
 ---
@@ -70,18 +59,17 @@ A **Madrih Job Board** egy webalapú platform, amelyet a **Hasomer Hacair** ifj�
 ### Backend
 - **CMS:** Strapi v4 (Headless CMS)
 - **Runtime:** Node.js 18+ (TypeScript)
-- **Database:** PostgreSQL 14+ (Azure PostgreSQL Flexible Server)
+- **Database:** PostgreSQL 14+
 - **Authentication:** Clerk JWT validation
-- **File Storage:** Cloudflare Images (100k kép/hó ingyenes)
-- **Email:** Azure Communication Services (500 email/hó ingyenes)
+- **File Storage:** Cloudinary
+- **Email:** Resend / SendGrid
 
-### Infrastructure (Azure + Cloudflare)
-- **Frontend Hosting:** Cloudflare Pages (ingyenes, unlimited bandwidth)
-- **Backend Hosting:** Azure App Service (Free/B1 tier, Azure kredit)
-- **Database:** Azure PostgreSQL Flexible Server (Free tier 12 hó)
-- **CI/CD:** GitHub Actions + Cloudflare Pages
-- **Monitoring:** Azure Application Insights, Cloudflare Analytics
-- **Költség:** **$0-18/hó** (2000 USD Azure kredit/év)
+### Infrastructure
+- **Frontend Hosting:** Vercel
+- **Backend Hosting:** Railway / Render
+- **Database:** Railway PostgreSQL / Neon
+- **CI/CD:** GitHub Actions
+- **Monitoring:** Sentry, UptimeRobot
 
 ---
 
@@ -110,10 +98,7 @@ madrich-job-board/
 │   ├── DATA_MODEL_API.md             # Adatmodell és API specifikáció
 │   ├── USER_FLOWS_WIREFRAMES.md      # User flow-k és wireframe-ek
 │   ├── AI_AGENT_PROMPT.md            # AI fejlesztési útmutató
-│   ├── DEVELOPMENT_ROADMAP.md        # Fejlesztési ütemterv
-│   ├── INTERVIEW_QUESTIONS.md        # Tisztázandó kérdések
-│   ├── AZURE_CLOUDFLARE_SUMMARY.md   # Infrastruktúra összefoglaló
-│   └── CHANGELOG.md                  # Verziótörténet
+│   └── DEVELOPMENT_ROADMAP.md        # Fejlesztési roadmap
 └── README.md             # Ez a fájl
 ```
 
@@ -131,9 +116,6 @@ A projekt részletes dokumentációja a `docs/` mappában található:
 | **[USER_FLOWS_WIREFRAMES.md](docs/USER_FLOWS_WIREFRAMES.md)** | User journey-k, wireframe leírások, design system |
 | **[AI_AGENT_PROMPT.md](docs/AI_AGENT_PROMPT.md)** | AI-alapú fejlesztéshez szóló prompt és útmutató |
 | **[DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md)** | Fejlesztési fázisok, ütemterv, költségbecslés |
-| **[INTERVIEW_QUESTIONS.md](docs/INTERVIEW_QUESTIONS.md)** | Tisztázandó kérdések stakeholdereknek |
-| **[AZURE_CLOUDFLARE_SUMMARY.md](docs/AZURE_CLOUDFLARE_SUMMARY.md)** | 🆕 Infrastruktúra összefoglaló (Azure + Cloudflare) |
-| **[CHANGELOG.md](docs/CHANGELOG.md)** | Verziótörténet és változások nyomon követése |
 
 ---
 
@@ -255,17 +237,11 @@ A projekt részletes dokumentációja a `docs/` mappában található:
 
 - 💬 **In-app chat** - Valós idejű üzenetküldés
 - 🔍 **AI-alapú matching** - Automatikus állás ajánlások
+- 💳 **Fizetési integráció** - Stripe/PayPal állás feladási díjakhoz
 - 📱 **Mobil app** - iOS és Android natív alkalmazás
+- 🌐 **Többnyelvűség** - Angol verzió
 - 📊 **Kibővített analitika** - Részletes riportok
-- 🌐 **RTL nyelvi támogatás** - Héber és arab nyelvek teljes támogatása
-- 🌍 **"Körzetem" funkció** - 10 km sugarú álláskeresés
-
-### Implementált funkciók:
-- ✅ **Stripe fizetés** - v1.4 (hirdetés kiegészítők, előfizetések)
-- ✅ **Többnyelvűség** - v1.3 (magyar + angol) → v1.5 (korlátlan nyelvek)
-- ✅ **Kölcsönös értékelés** - v1.1 (madrih ↔ munkaadó)
-- ✅ **Kettős szerep** - v1.5 (madrih + munkaadó egyidejűleg)
-- ✅ **Admin konfigurálható platform** - v1.5 (kategóriák, árak, enumok)
+- ⭐ **Kölcsönös értékelés** - Madrihok is értékelhetik a munkaadókat
 
 ---
 
@@ -293,46 +269,6 @@ Ez egy privát projekt, amit a Hasomer Hacair üzemeltet. Külső közreműköd�
 ## 🙏 Köszönetnyilvánítás
 
 Köszönjük az összes madrihnak, aki évek óta önzetlenül dolgozik a közösségért. Ez a platform nektek szól! 💙
-
----
-
-## 📝 Verziótörténet
-
-**Jelenlegi verzió:** 1.5  
-**Utolsó frissítés:** 2025-12-25
-
-Részletes változásokat lásd: [CHANGELOG.md](docs/CHANGELOG.md)
-
-### Legújabb frissítések (v1.5):
-- ✅ **Kettős szerep (Dual Role):** Felhasználók lehetnek egyszerre madrih ÉS munkaadó
-- ✅ **Szerepváltás:** Header-ben egyszerű váltás a szerepek között
-- ✅ **Hirdetés életciklus:** Automatikus lejárat N nap után (munkaadói tier szerint)
-- ✅ **Újraindítási rendszer:** Maximum M újraindítás (tier szerint), majd végleges archiválás
-- ✅ **Admin-szerkeszthető kategóriák:** Minden dropdown érték konfigurálható az admin felületen
-- ✅ **Enum externalizáció:** Munka kategóriák, skill-ek, régiók, nyelvek externalizálva
-- ✅ **Teljes nemzetköziesítés:** Korlátlan számú nyelv támogatása (MVP: magyar + angol)
-- ✅ **Nyelvi kezelés:** Admin felületen új nyelvek hozzáadása, fordítások kezelése
-- ✅ **Ideiglenes veterán auto-transition:** 2 hónap után automatikus váltás végleges veterán státuszra
-- ✅ **Availability mező eltávolítva:** Madrih profilból a heti elérhetőség eltávolítva
-
-### Korábbi frissítések (v1.4):
-- ✅ **Álláskeresői státusz:** Madrihok be/ki kapcsolhatják az email értesítéseket
-- ✅ **Konfigurálható limitek:** Admin állíthatja a jelentkezési limiteket
-- ✅ **Hirdetés kiegészítők:** Email értesítő, elsőbbségi megjelenés, adomány
-- ✅ **Munkaadói előfizetés:** Havi előfizetés korlátlan hirdetéssel
-- ✅ **Munkaadói szintek:** Alap, Előfizető (Plus), Partner, Kedvezményes
-- ✅ **Kosár és checkout:** Stripe fizetési integráció
-- ✅ **Admin árazási konfiguráció:** Minden ár konfigurálható munkaadói szintenként
-
-### v1.3:
-- Interjú válaszok feldolgozása, i18n (magyar + angol)
-- Régió szerinti szűrés, GDPR konfiguráció
-
-### v1.2:
-- Azure + Cloudflare infrastruktúra, ~$1000-3000/év megtakarítás
-
-### v1.1:
-- Facebook OAuth, Kölcsönös értékelés, Admin riportok
 
 ---
 

@@ -8,6 +8,31 @@
 
 ## [1.5] - 2025-12-25
 
+### Authentication simplification
+
+**Clerk removal - Migrated to Strapi Users & Permissions:**
+- ✅ **Decision:** Removed Clerk external authentication service
+- ✅ **Rationale:**
+  - Cost savings: $0 vs $25+/month (Clerk Pro required for production)
+  - No vendor lock-in: All user data in own database
+  - Data sovereignty: No external service sync needed
+  - Native OAuth support: Google, Facebook built into Strapi
+  - Full customization: Complete control over auth flow
+  - Simplified deployment: One service instead of two
+- ✅ **Migrated to Strapi Users & Permissions Plugin:**
+  - Native JWT token management (access + refresh tokens)
+  - OAuth providers: Google, Facebook (configured in Strapi)
+  - Role-based access control (RBAC): Public, Madrih, Employer, Dual, Admin
+  - Email confirmation flow
+  - Password reset with secure tokens
+  - Bcrypt password hashing
+- ✅ **Technical changes:**
+  - User model: Replaced `clerkId` with `username`, `password`, `confirmed`, `blocked`
+  - Authentication endpoints: POST /api/auth/local, /api/connect/google, /api/connect/facebook
+  - API client: JWT from localStorage with Axios interceptor
+  - Removed webhook sync endpoints
+  - Environment variables: OAuth credentials instead of Clerk keys
+
 ### Rendszer rugalmasság és nemzetköziesítés
 
 **Kettős szerep (Dual Role):**
@@ -24,7 +49,7 @@
   - Külön dashboard és navigáció mindkét szerephez
   - Email értesítések külön kezelése
   - Egyszerű váltás kattintással
-- ✅ **Implementáció:** Egy Clerk account, opcionálisan két különálló profil (Madrih + Employer)
+- ✅ **Implementáció:** Egy Strapi account, opcionálisan két különálló profil (Madrih + Employer)
 
 **Hirdetés életciklus és újraindítás:**
 - ✅ **Konfigurálható láthatósági idő:**
@@ -90,6 +115,31 @@
   - API endpoint minden nyelvhez
 
 **Madrih profil módosítások:**
+- ✅ **További v1.5 fejlesztések:**
+
+- ✅ **Születési dátum mező:**
+  - Születési dátum kötelező mező a madrih profilban
+  - Kor automatikusan számított mező (dateOfBirth alapján)
+  
+- ✅ **i18n kompatibilis adatstruktúra:**
+  - Minden enum translation key alapú (angol alapnyelv)
+  - Két külön skill típus:
+    - **MadrihSkill**: Madrihi készségek, fix lista (20-40 elem) icon, order mezőkkel
+    - **CivilSkill**: Civil képességek, széles lista (csak slug + translationKey)
+  - **JSON array tárolás**: MariaDB JSON támogatással slug tömbök (nincs join table)
+    - Madrih.strengths: `["group-leadership", "camp-leadership"]`
+    - Madrih.civilSkills: `["microsoft-office", "photoshop"]`
+    - JobListing.requiredSkills: `["group-leadership"]`
+  - Előre definiált skill-ek: statikus i18n fájlokban
+  - Admin új skill-eket adhat hozzá a rendszerhez
+  - Frontend: react-i18next + statikus translation fájlok
+
+- ✅ **Fejlesztési infrastruktúra dokumentálva:**
+  - Seed adatok: Interaktív seeder script (inquirer prompt-okkal)
+  - Tesztelés: Unit (Jest), Integration (Supertest), E2E (Playwright/Cypress)
+  - Lokális környezet: Docker Compose (MariaDB + Strapi + Next.js + Maildev)
+  - Hot reload fejlesztéshez, test coverage minimum 80%
+
 - ✅ **Availability mező eltávolítva:**
   - Heti elérhetőség (Hétfő-Vasárnap checkboxok) törlésre került
   - Nem volt értelmes a platform kontextusában

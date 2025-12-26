@@ -176,7 +176,7 @@
 
 ## 4. User Flow: Madrih Regisztráció és Onboarding
 
-### 4.1 Regisztráció (Clerk)
+### 4.1 Regisztráció (Strapi Authentication)
 
 **Képernyő 1: Szerepkör választás**
 ```
@@ -193,7 +193,7 @@
 └─────────────────────────────────────────────┘
 ```
 
-**Képernyő 2: Clerk auth (email/social)**
+**Képernyő 2: Auth (email/social)**
 ```
 ┌─────────────────────────────────────────────┐
 │  Regisztráció - Madrih                      │
@@ -229,7 +229,7 @@
 │                                             │
 │  Profil létrehozása                         │
 │                                             │
-│  [Avatar upload: Klikk vagy drag & drop]   │
+│  [Avatar upload: Klikk vagy drag & drop]    │
 │                                             │
 │  Keresztnév: [___________________]          │
 │  Vezetéknév: [___________________]          │
@@ -247,7 +247,7 @@
 │                                             │
 │  Madrihi háttér                             │
 │                                             │
-│  Képzés éve: [dropdown: 2015-2025]         │
+│  Képzés éve: [dropdown: 2015-2025]          │
 │  Képzés helye: [dropdown]                   │
 │    ○ Szarvas                                │
 │    ○ Somer                                  │
@@ -289,16 +289,22 @@
 │                                             │
 │  Képességek és erősségek                    │
 │                                             │
-│  Madrihi képességek (több választható):     │
+│  Madrihi erősségek (MadrihSkill):           │
+│  (több választható)                         │
 │                                             │
 │  ☑ Csoportvezetés   ☑ Játékvezetés         │
 │  ☐ Programszervezés ☑ Konfliktuskezelés    │
-│  ☑ Táborszervezés   ☐ Zenei képességek     │
-│  ☐ Sport            ☑ Kézművesség          │
-│  ... [További képességek]                   │
+│  ☑ Táborszervezés   ☐ Zenei képzettség     │
+│  ☐ Sportvezetés     ☑ Kézműves foglalkozás │
+│  ... [További madrihi készségek]            │
 │                                             │
-│  Egyéb szakmai kompetenciák:                │
-│  [Text area: pl. fotózás, grafika, stb.]   │
+│  Civil szakmai kompetenciák (CivilSkill):   │
+│  (több választható)                         │
+│                                             │
+│  ☑ Microsoft Office  ☐ Adobe Photoshop     │
+│  ☐ Videószerkesztés  ☑ Grafikai tervezés   │
+│  ☐ Webfejlesztés     ☐ Projektmenedzsment  │
+│  ... [További civil készségek]              │
 │                                             │
 │  [Vissza]  [Tovább]                         │
 └─────────────────────────────────────────────┘
@@ -401,7 +407,7 @@
 │  Leírás:                                             │
 │  [Richtext content]                                  │
 │                                                       │
-│  Szükséges képességek:                               │
+│  Szükséges madrihi készségek (MadrihSkill):         │
 │  [Badge: Csoportvezetés] [Badge: Játékvezetés] ...  │
 │                                                       │
 │  Követelmények:                                      │
@@ -608,8 +614,8 @@
 │  │                                     │   │
 │  └─────────────────────────────────────┘   │
 │                                             │
-│  Szükséges képességek:                      │
-│  [Multi-select: Képességek...]              │
+│  Szükséges madrihi készségek (MadrihSkill): │
+│  [Multi-select: Csoportvezetés, stb...]     │
 │                                             │
 │  Nyelvtudás:                                │
 │  [Multi-input: Magyar - B2, stb.]          │

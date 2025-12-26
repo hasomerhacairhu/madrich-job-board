@@ -96,7 +96,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 
 ## 3. MVP Funkciók
 
-### 3.1 Autentikáció és regisztráció (Clerk)
+### 3.1 Autentikáció és regisztráció (Strapi Users & Permissions)
 **User Stories:**
 - **US-001**: Mint munkaadó, szeretnék email címmel regisztrálni
 - **US-002**: Mint madrih, szeretnék social login-nal (Google, Facebook) regisztrálni
@@ -129,7 +129,9 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 **Profil mezők:**
 1. **Alapadatok:**
    - Teljes név
-   - Email (Clerk-ből)
+   - Email (Strapi user)
+   - Születési dátum (kötelező)
+   - Kor (automatikusan számított)
    - Telefonszám
    - Profilkép
    - Rövid bemutatkozás (bio)
@@ -141,20 +143,15 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
    - Madrih státusz (automatikusan számított)
 
 3. **Képességek:**
-   - Madrihi erősségek (multi-select checkbox):
-     - Csoportvezetés
-     - Programszervezés
-     - Játékvezetés
-     - Zenei képességek
-     - Sport tevékenységek
-     - Kézműves foglalkozások
-     - Táborszervezés
-     - Konfliktuskezelés
-     - Egyéb (szabadszöveges)
+   - **Madrihi készségek** (strengths - multi-select, MadrihSkill listából):
+     - Fix lista 20-40 elemmel (csoportvezetés, programszervezés, táborvezetés, stb.)
+     - Lásd részletek: DATA_MODEL_API.md
    - **Megjegyzés:** Tapasztalati szint nem szükséges - az aktívan töltött évek határozzák meg a tapasztalatot
    
 4. **Szakmai kompetenciák:**
-   - Civil szakmák/képességek (multi-select vagy szabadszöveges)
+   - **Civil képességek** (civilSkills - multi-select, CivilSkill listából):
+     - Széles lista (szoftver, programozás, tanulmányok, szakmák, technikai, nyelvek)
+     - Lásd részletek: DATA_MODEL_API.md
    - Beszélt nyelvek (nyelv + szint: A1-C2)
 
 5. **Álláskeresői státusz:**
@@ -208,7 +205,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 
 2. **Alapadatok:**
    - Kapcsolattartó neve (kötelező)
-   - Email (Clerk-ből)
+   - Email (Strapi user)
    - Telefonszám
    - Cégnév/Szervezet név (ha nem magánszemély)
    - Rövid bemutatkozás
@@ -233,7 +230,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 - **Role Switcher:** Header-ben szerepváltás a két profil között (dropdown vagy toggle)
 - **Navigation:** Szereptől függően más menü és dashboard
 - **Email értesítések:** Külön kezelés mindkét szerephez
-- **Implementáció:** Egy Clerk account, opcionálisan két különálló profil (Madrih + Employer)
+- **Implementáció:** Egy Strapi user account, opcionálisan két különálló profil (Madrih + Employer)
 
 **Folyamat:**
 - Egyszerű regisztrációs űrlap
@@ -275,7 +272,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
    - Fizetési mód (készpénz, utalás, egyéb)
 
 4. **Követelmények:**
-   - Szükséges képességek (multi-select)
+   - **Szükséges madrihi készségek** (multi-select, MadrihSkill listából)
    - Nyelvtudás
    - Minimális tapasztalat
    - Egyéb követelmények (szabadszöveges)
@@ -481,7 +478,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
    **Kategóriák és dropdown értékek (szerkeszthető):**
    - **Munka kategóriák:** Táborvezetés, Rendezvényszervezés, Gyerekfelügyelet, stb.
    - **Képzés helye:** Szarvas, Somer, Hánoár, Sáhár, Egyéb
-   - **Skill kategóriák és skillek:** Teljes skill library szerkeszthető
+   - **MadrihSkill és CivilSkill:** Teljes skill library szerkeszthető (slug, translationKey, order, icon)
    - **Nyelvek listája:** Nyelvek és szintek (A1-C2)
    - **Régiók:** Budapest, Nyugat-Mo., Kelet-Mo., Dél-Mo., Észak-Mo.
    - **Minden enum érték:** Admin felületen szerkeszthető, új értékek hozzáadhatók
@@ -542,7 +539,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
      - Átlagos munkák/madrih
      - Átlagos hirdetések/munkaadó
    - Régiók szerinti eloszlás (ha releváns)
-   - Legkeresettebb skill-ek
+   - Legkeresettebb madrihi készségek (MadrihSkill)
    
    **Valós idejű dashboard metrikák:**
    - Aktív felhasználók (madrih/munkaadó)
@@ -661,7 +658,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 ### 5.1 Madrih regisztráció és első jelentkezés
 ```
 1. Főoldal → "Regisztráció madrihként"
-2. Clerk regisztráció (email vagy Google)
+2. Strapi regisztráció (email vagy Google/Facebook OAuth)
 3. Email megerősítés
 4. Onboarding wizard:
    Step 1: Alapadatok (név, telefon, profilkép)
@@ -680,7 +677,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 ### 5.2 Munkaadó hirdetés feladása és kiválasztás
 ```
 1. Főoldal → "Állás feladása"
-2. Clerk regisztráció (email vagy Google)
+2. Strapi regisztráció (email vagy Google/Facebook OAuth)
 3. Email megerősítés
 4. Hirdetés űrlap kitöltése
 5. Láthatóság választása (aktív/minden madrih)
@@ -829,7 +826,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
     - Lezárt állások: 7 napig láthatóak
     - Értékelések: határozatlan ideig (TODO: véglegesítés)
 - Adatvédelem (személyes adatok titkosítása)
-- Clerk által biztosított auth security
+- Strapi Users & Permissions native JWT auth security
 - Role-based access control (RBAC)
 
 ### 8.4 Kompatibilitás
@@ -849,7 +846,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 
 ### 9.1 Technikai kockázatok
 - **Strapi testreszabhatósága:** Komplex üzleti logika implementálása
-- **Clerk integráció:** Szerepkör-alapú hozzáférés megfelelő beállítása
+- **Strapi Users & Permissions:** OAuth provider konfiguráció, RBAC szerepkör-alapú hozzáférés megfelelő beállítása
 - **Skálázhatóság:** Kezdeti architektúra jövőbeli növekedésre optimalizálása
 
 **Mitigáció:**
@@ -887,7 +884,7 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 - **Hét 4:** Wireframe-ek, user flow-k véglegesítése
 
 ### 10.2 Fázis 1: MVP fejlesztés (8-10 hét)
-- **Hét 1-2:** Strapi backend setup, Clerk integráció
+- **Hét 1-2:** Strapi backend setup, OAuth providers konfiguráció (Google, Facebook)
   - Content types létrehozása
   - API endpoints definiálása
   - Auth flow implementálása
@@ -970,7 +967,8 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 - **Editable enums (admin felületen szerkeszthető):**
   - Munka kategóriák (Táborvezetés, Rendezvényszervezés, stb.)
   - Képzés helye (Somer, MAROM, MAOIH, stb.)
-  - Skill library (Programtervezés, Csapatépítés, stb.)
+  - MadrihSkill library (fix lista, 20-40 elem)
+  - CivilSkill library (széles lista, bővíthető)
   - Nyelvek (Magyar, Angol, Héber, stb.)
   - Régiók (Budapest, Nyugat-Magyarország, stb.)
   - Díjazás típusok (Óradíj, Megbízási díj, Napi díj)
@@ -1047,7 +1045,8 @@ A Madrih Job Board egy webalapú platform, amely összeköti a képzett ifjúsá
 
 ### 13.2 Hivatkozások
 - Strapi dokumentáció: https://docs.strapi.io/
-- Clerk dokumentáció: https://clerk.com/docs
+- Strapi Users & Permissions: https://docs.strapi.io/dev-docs/plugins/users-permissions
+- Strapi OAuth: https://docs.strapi.io/dev-docs/providers
 - React best practices: https://react.dev/
 
 ---

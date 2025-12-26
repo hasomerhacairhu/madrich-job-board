@@ -27,7 +27,7 @@
 ┌────────────────────▼────────────────────────────────────────┐
 │                    AUTHENTICATION LAYER                      │
 ├─────────────────────────────────────────────────────────────┤
-│  Clerk                                                        │
+│  Strapi Users & Permissions Plugin                           │
 │  - User Management                                           │
 │  - OAuth (Google, Facebook, Email)                           │
 │  - JWT Token Management                                      │
@@ -52,10 +52,10 @@
 ┌────────────────────▼────────────────────────────────────────┐
 │                      DATABASE LAYER                          │
 ├─────────────────────────────────────────────────────────────┤
-│  Azure PostgreSQL Flexible Server (Burstable B1ms)           │
-│  - Free tier: 750 óra/hónap (32 GB tárolás, 12 hónapig)     │
+│  Azure Database for MariaDB (Burstable B1ms)                │
+│  - MariaDB 10.11+ (JSON support 10.2+)                       │
 │  - User profiles, Job listings, Applications                │
-│  - Ratings & Reviews, Skills                                 │
+│  - Ratings & Reviews, Skills (JSON array storage)           │
 │  - Automated backups, High availability option              │
 └─────────────────────────────────────────────────────────────┘
 
@@ -66,7 +66,6 @@
 │  - Azure Communication Services (email - 500 email/hó free) │
 │  - Cloudflare Pages (frontend hosting - ingyenes)           │
 │  - Azure App Service (backend - Free/B1 tier, 2000 USD)    │
-│  - Clerk (auth - 10k MAU ingyenes)                          │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -97,11 +96,8 @@
 - **React Hook Form** - Form handling
 - **Zod** - Schema validation
 
-**Authentication:**
-- **@clerk/clerk-react** - Clerk SDK
-
 **HTTP Client:**
-- **Axios** - API kommunikáció
+- **Axios** - API kommunikáció (JWT token auth headers)
 
 **Date Handling:**
 - **date-fns** - Dátum manipuláció és formázás
@@ -214,8 +210,8 @@ src/
 ```typescript
 // Public routes
 /                           // Landing page
-/login                      // Login page (Clerk)
-/register                   // Register page (Clerk)
+/login                      // Login page (Strapi auth)
+/register                   // Register page (Strapi auth)
 /jobs                       // Public job listings
 /jobs/:id                   // Job detail page
 /madrichim                  // Madrih gallery (public)
@@ -361,23 +357,64 @@ export const useCreateJob = () => {
 };
 ```
 
-### 2.5 Clerk integráció
+### 2.5 Authentication Flow (Strapi Users & Permissions)
 
 ```typescript
-// main.tsx
-import { ClerkProvider } from '@clerk/clerk-react';
+// lib/api/auth.ts
+import axios from 'axios';
 
-const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const API_URL = import.meta.env.VITE_API_URL;
 
-root.render(
-  <ClerkProvider publishableKey={clerkPubKey}>
-    <App />
-  </ClerkProvider>
-);
+export const authAPI = {
+  // Email/password login
+  async login(email: string, password: string) {
+    const response = await axios.post(`${API_URL}/api/auth/local`, {
+      identifier: email,
+      password
+    });
+    return response.data; // { jwt, user }
+  },
+
+  // Register
+  async register(email: string, password: string, username: string) {
+    const response = await axios.post(`${API_URL}/api/auth/local/register`, {
+      email,
+      password,
+      username
+    });
+    return response.data; // { jwt, user }
+  },
+
+  // OAuth Google redirect
+  getGoogleAuthURL() {
+    return `${API_URL}/api/connect/google`;
+  },
+
+  // OAuth Facebook redirect
+  getFacebookAuthURL() {
+    return `${API_URL}/api/connect/facebook`;
+  },
+
+  // Forgot password
+  async forgotPassword(email: string) {
+    const response = await axios.post(`${API_URL}/api/auth/forgot-password`, { email });
+    return response.data;
+  },
+
+  // Reset password
+  async resetPassword(code: string, password: string, passwordConfirmation: string) {
+    const response = await axios.post(`${API_URL}/api/auth/reset-password`, {
+      code,
+      password,
+      passwordConfirmation
+    });
+    return response.data;
+  }
+};
 
 // routes/ProtectedRoute.tsx
-import { useAuth } from '@clerk/clerk-react';
 import { Navigate } from 'react-router-dom';
+import { useAuth } from '@/lib/hooks/useAuth';
 
 export const ProtectedRoute = ({ 
   children, 
@@ -386,16 +423,13 @@ export const ProtectedRoute = ({
   children: React.ReactNode;
   requiredRole?: string;
 }) => {
-  const { isLoaded, isSignedIn, userId } = useAuth();
+  const { user, isLoading } = useAuth();
   
-  if (!isLoaded) return <LoadingSpinner />;
-  if (!isSignedIn) return <Navigate to="/login" />;
+  if (isLoading) return <LoadingSpinner />;
+  if (!user) return <Navigate to="/login" />;
   
-  // Check role from Clerk metadata
-  const { user } = useUser();
-  const userRole = user?.publicMetadata?.role;
-  
-  if (requiredRole && userRole !== requiredRole) {
+  // Check role from Strapi user.role
+  if (requiredRole && user.role.type !== requiredRole) {
     return <Navigate to="/unauthorized" />;
   }
   
@@ -408,7 +442,6 @@ export const ProtectedRoute = ({
 ```typescript
 // lib/apiClient.ts
 import axios from 'axios';
-import { useAuth } from '@clerk/clerk-react';
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
@@ -417,10 +450,9 @@ const apiClient = axios.create({
   },
 });
 
-// Request interceptor - add JWT token
-apiClient.interceptors.request.use(async (config) => {
-  const { getToken } = useAuth();
-  const token = await getToken();
+// Request interceptor - add JWT token from localStorage
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('jwt');
   
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -433,6 +465,17 @@ apiClient.interceptors.request.use(async (config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.response?.status === 401) {
+      // Unauthorized - redirect to login
+      localStorage.removeItem('jwt');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default apiClient;
     if (error.response?.status === 401) {
       // Redirect to login
       window.location.href = '/login';
@@ -456,11 +499,11 @@ export default apiClient;
 - **TypeScript** - Type safety
 
 **Database:**
-- **PostgreSQL 14+** - Production database
+- **MariaDB 10.11+** - Production database (JSON support 10.2+)
 - **SQLite** - Development (opcionális)
 
 **Authentication:**
-- **Clerk JWT validation** - Custom middleware
+- **Strapi Users & Permissions Plugin** - Native JWT auth, OAuth providers
 
 **File Storage:**
 - **Cloudflare Images** - Képfeltöltés és tárolás (100k kép/hó ingyenes)
@@ -500,10 +543,10 @@ backend/
 │   │   ├── employer/
 │   │   └── ...
 │   ├── extensions/         # Core extensions
-│   │   └── users-permissions/
+│   │   └── users-permissions/  # OAuth config, custom auth logic
 │   ├── middlewares/        # Custom middlewares
-│   │   ├── clerk-auth.ts
-│   │   └── role-check.ts
+│   │   ├── rate-limit.ts
+│   │   └── error-handler.ts
 │   ├── plugins/            # Custom plugins
 │   └── index.ts
 ├── types/                  # TypeScript types
@@ -513,7 +556,7 @@ backend/
 
 ### 3.3 Content Types (Models)
 
-#### 3.3.1 User (Extended from Strapi Users)
+#### 3.3.1 User (Strapi Users & Permissions)
 ```json
 {
   "kind": "collectionType",
@@ -524,7 +567,7 @@ backend/
     "displayName": "User"
   },
   "attributes": {
-    "clerkId": {
+    "username": {
       "type": "string",
       "unique": true,
       "required": true
@@ -534,10 +577,14 @@ backend/
       "unique": true,
       "required": true
     },
+    "password": {
+      "type": "password",
+      "required": true
+    },
     "role": {
-      "type": "enumeration",
-      "enum": ["madrih", "employer", "admin"],
-      "default": "madrih"
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.role"
     },
     "madrihProfile": {
       "type": "relation",
@@ -1023,63 +1070,64 @@ backend/
 
 ### 3.4 Custom Middlewares
 
-#### 3.4.1 Clerk Authentication Middleware
+#### 3.4.1 Rate Limiting Middleware
 
 ```typescript
-// src/middlewares/clerk-auth.ts
-import { Strapi } from '@strapi/strapi';
-import { verifyToken } from '@clerk/backend';
+// src/middlewares/rate-limit.ts
+import rateLimit from 'koa-ratelimit';
+import Redis from 'ioredis';
 
-export default (config, { strapi }: { strapi: Strapi }) => {
-  return async (ctx, next) => {
-    const token = ctx.request.headers.authorization?.replace('Bearer ', '');
-    
-    if (!token) {
-      return ctx.unauthorized('No token provided');
-    }
+const redis = new Redis({
+  host: process.env.REDIS_HOST || 'localhost',
+  port: parseInt(process.env.REDIS_PORT || '6379'),
+});
 
-    try {
-      const decoded = await verifyToken(token, {
-        secretKey: process.env.CLERK_SECRET_KEY,
-      });
-
-      // Find or create user based on Clerk ID
-      let user = await strapi.db.query('plugin::users-permissions.user').findOne({
-        where: { clerkId: decoded.sub },
-      });
-
-      if (!user) {
-        // Create user if doesn't exist
-        user = await strapi.db.query('plugin::users-permissions.user').create({
-          data: {
-            clerkId: decoded.sub,
-            email: decoded.email,
-            username: decoded.email,
-            confirmed: true,
-          },
-        });
-      }
-
-      ctx.state.user = user;
-      await next();
-    } catch (error) {
-      return ctx.unauthorized('Invalid token');
-    }
-  };
+export default (config) => {
+  return rateLimit({
+    driver: 'redis',
+    db: redis,
+    duration: 60000, // 1 minute
+    max: config.max || 100, // max requests per duration
+    id: (ctx) => ctx.ip,
+    headers: {
+      remaining: 'X-RateLimit-Remaining',
+      reset: 'X-RateLimit-Reset',
+      total: 'X-RateLimit-Total',
+    },
+    errorMessage: 'Rate limit exceeded. Please try again later.',
+  });
 };
 ```
 
-#### 3.4.2 Role Check Middleware
+#### 3.4.2 Error Handler Middleware
 
 ```typescript
-// src/middlewares/role-check.ts
+// src/middlewares/error-handler.ts
 export default (config, { strapi }) => {
   return async (ctx, next) => {
-    const { user } = ctx.state;
-    const requiredRole = config.role; // 'madrih', 'employer', 'dual', 'admin'
+    try {
+      await next();
+    } catch (error) {
+      const status = error.status || 500;
+      const message = error.message || 'Internal Server Error';
 
-    if (!user) {
-      return ctx.unauthorized('User not authenticated');
+      // Log error
+      strapi.log.error(error);
+
+      // Don't expose stack trace in production
+      const response = {
+        error: {
+          status,
+          message,
+          ...(process.env.NODE_ENV === 'development' && { stack: error.stack }),
+        },
+      };
+
+      ctx.status = status;
+      ctx.body = response;
+    }
+  };
+};
     }
 
     // Role check (Strapi Users & Permissions plugin szerepkör)
@@ -1532,7 +1580,7 @@ export default {
 
 ---
 
-## 4. Database Schema (PostgreSQL)
+## 4. Database Schema (MariaDB)
 
 ### 4.1 Entity Relationship Diagram
 
@@ -1541,7 +1589,7 @@ export default {
 │    User     │         │   Madrih    │
 ├─────────────┤         ├─────────────┤
 │ id (PK)     │◄────────┤ id (PK)     │
-│ clerkId     │ 1     1 │ user_id(FK) │
+│ username    │ 1     1 │ user_id(FK) │
 │ email       │         │ firstName   │
 │ role        │         │ lastName    │
 │ ...         │         │ status      │
@@ -1605,8 +1653,8 @@ export default {
 
 ```sql
 -- User lookups
-CREATE INDEX idx_users_clerk_id ON users(clerk_id);
 CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_users_username ON users(username);
 
 -- Madrih filtering
 CREATE INDEX idx_madrichim_status ON madrichim(status);
@@ -1624,7 +1672,7 @@ CREATE INDEX idx_applications_madrih ON applications(madrih_id);
 CREATE INDEX idx_applications_job ON applications(job_listing_id);
 CREATE INDEX idx_applications_status ON applications(status);
 
--- Full-text search (PostgreSQL)
+-- Full-text search (MariaDB FULLTEXT INDEX)
 CREATE INDEX idx_job_listings_search ON job_listings 
   USING gin(to_tsvector('hungarian', title || ' ' || description));
   
@@ -1694,7 +1742,7 @@ CREATE INDEX idx_madrichim_search ON madrichim
 
 #### **Database**
 
-**Azure PostgreSQL Flexible Server** (Free tier 12 hónapig, utána Azure kredit)
+**Azure Database for MariaDB** (Managed service, Azure kredit felhasználható)
 
 - **Free tier:**
   - **Burstable B1ms** (1 vCore, 2 GB RAM)
@@ -1708,13 +1756,13 @@ CREATE INDEX idx_madrichim_search ON madrichim
   - 32 GB storage után: $0.115/GB/hó
   
 - **Konfiguráció:**
-  - PostgreSQL 14 vagy 15
+  - MariaDB 10.11+
   - Public IP + Firewall rules
   - SSL connection required
 
 **Alternatíva:**
-- **Neon.tech** (Serverless PostgreSQL) - 0.5 GB ingyenes, autoscale
-- **Supabase** (PostgreSQL + Auth + Storage) - 500 MB ingyenes
+- **PlanetScale** (Serverless MySQL/MariaDB compatible) - 5 GB ingyenes
+- **DigitalOcean Managed MariaDB** - $15/hó (1 GB RAM)
 
 ---
 
@@ -1759,20 +1807,22 @@ CREATE INDEX idx_madrichim_search ON madrichim
 
 #### **Authentication**
 
-**Clerk** ✅ INGYENES (kis felhasználói bázishoz)
+**Strapi Users & Permissions Plugin** ✅ INGYENES
 
-- **Free tier:**
-  - **10,000 MAU** (Monthly Active Users) ingyenes
-  - Social login (Google, Facebook)
-  - Email/password auth
-  - JWT tokens
-  - User management dashboard
+- **Native features:**
+  - **Unlimited users** (no MAU limits)
+  - Social login (Google, Facebook, GitHub, Discord, etc.)
+  - Email/password auth with confirmation
+  - JWT tokens with refresh token support
+  - Role-based access control (RBAC)
+  - User management in admin panel
+  - Password reset flow
   
-- **Korlátok után:**
-  - $25/hó (10k+ MAU) - valószínűleg nem lesz MVP-ben
-
-**Alternatíva:**
-- **Azure AD B2C** - 50k MAU ingyenes, de komplexebb integráció
+- **Benefits:**
+  - No external service costs
+  - Data sovereignty (all in your database)
+  - Full customization control
+  - No vendor lock-in
 
 ---
 
@@ -1801,17 +1851,17 @@ CREATE INDEX idx_madrichim_search ON madrichim
 |--------------|------|---------|---------|
 | **Cloudflare Pages** | Ingyenes | $0 | - |
 | **Azure App Service** | F1 (Free) → B1 | $0-13/hó | Azure kredit |
-| **Azure PostgreSQL** | B1ms | $0 (12 hó) → $12/hó | Azure kredit |
+| **Azure Database for MariaDB** | B1ms | $0 (12 hó) → $12/hó | Azure kredit |
 | **Cloudflare Images** | 100k/hó | $0 | Ingyenes |
 | **Azure Communication Services** | Email | $0-5/hó | Azure kredit |
-| **Clerk** | 10k MAU | $0 | Ingyenes |
+| **Strapi Users & Permissions** | Native | $0 | Beépített |
 | **Azure App Insights** | 5 GB/hó | $0 | Azure kredit |
 | **Domain (.hu vagy .com)** | - | ~$10-15/év | Egyszer kifizetendő |
-| **ÖSSZESEN (MVP)** | - | **~$0-30/hó** | 2000 USD Azure kredit |
+| **ÖSSZESEN (MVP)** | - | **~$0-18/hó** | 2000 USD Azure kredit |
 
 **Hosszú távú (2. év után):**
 - Azure kredit újraindul (ha van subscription)
-- PostgreSQL: $12/hó (~$144/év)
+- MariaDB: $12/hó (~$144/év)
 - App Service B1: $13/hó (~$156/év)
 - **Összesen: ~$300-400/év** (ha nincs több Azure kredit)
 
@@ -1822,7 +1872,6 @@ CREATE INDEX idx_madrichim_search ON madrichim
 **Frontend (.env - Cloudflare Pages):**
 ```bash
 VITE_API_URL=https://api-madrich.azurewebsites.net
-VITE_CLERK_PUBLISHABLE_KEY=pk_live_...
 VITE_CLOUDFLARE_IMAGES_ACCOUNT_HASH=...
 ```
 
@@ -1837,18 +1886,20 @@ ADMIN_JWT_SECRET=...
 TRANSFER_TOKEN_SALT=...
 JWT_SECRET=...
 
-# Azure PostgreSQL
-DATABASE_CLIENT=postgres
-DATABASE_HOST=madrich-db.postgres.database.azure.com
-DATABASE_PORT=5432
+# Azure Database for MariaDB
+DATABASE_CLIENT=mysql
+DATABASE_HOST=madrich-db.mariadb.database.azure.com
+DATABASE_PORT=3306
 DATABASE_NAME=madrich_job_board
 DATABASE_USERNAME=madrich_admin
 DATABASE_PASSWORD=...
 DATABASE_SSL=true
 
-# Clerk
-CLERK_SECRET_KEY=sk_live_...
-CLERK_PUBLISHABLE_KEY=pk_live_...
+# OAuth Providers
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-...
+FACEBOOK_APP_ID=123456789012345
+FACEBOOK_APP_SECRET=abcdef0123456789...
 
 # Cloudflare Images
 CLOUDFLARE_IMAGES_ACCOUNT_ID=...
@@ -1868,7 +1919,7 @@ ADMIN_PATH=/admin
 
 ### 5.4 Deployment útmutató
 
-#### **1. Azure PostgreSQL setup**
+#### **1. Azure Database for MariaDB setup**
 
 ```bash
 # Azure CLI telepítése: https://aka.ms/installazurecli
@@ -1879,30 +1930,29 @@ az login
 # Resource group létrehozása
 az group create --name madrich-rg --location westeurope
 
-# PostgreSQL Flexible Server létrehozása (Free tier)
-az postgres flexible-server create \
+# MariaDB Server létrehozása (Managed service)
+az mariadb server create \
   --resource-group madrich-rg \
   --name madrich-db \
   --location westeurope \
   --admin-user madrich_admin \
   --admin-password YourStrongPassword123! \
-  --sku-name Standard_B1ms \
-  --tier Burstable \
-  --storage-size 32 \
-  --version 14 \
-  --public-access 0.0.0.0
+  --sku-name B_Gen5_1 \
+  --storage-size 51200 \
+  --version 10.3 \
+  --ssl-enforcement Enabled
 
 # Database létrehozása
-az postgres flexible-server db create \
+az mariadb db create \
   --resource-group madrich-rg \
   --server-name madrich-db \
-  --database-name madrich_job_board
+  --name madrich_job_board
 
 # Firewall rule (Azure szolgáltatások engedélyezése)
-az postgres flexible-server firewall-rule create \
+az mariadb server firewall-rule create \
   --resource-group madrich-rg \
-  --name madrich-db \
-  --rule-name AllowAzureServices \
+  --server-name madrich-db \
+  --name AllowAzureServices \
   --start-ip-address 0.0.0.0 \
   --end-ip-address 0.0.0.0
 ```
@@ -1936,9 +1986,10 @@ az webapp create \
 az webapp config appsettings set \
   --resource-group madrich-rg \
   --name api-madrich \
-  --settings DATABASE_HOST="madrich-db.postgres.database.azure.com" \
-             DATABASE_PORT="5432" \
+  --settings DATABASE_HOST="madrich-db.mariadb.database.azure.com" \
+             DATABASE_PORT="3306" \
              DATABASE_NAME="madrich_job_board" \
+             DATABASE_CLIENT="mysql" \
              # ... többi változó
 ```
 
@@ -2218,15 +2269,18 @@ jobs:
 
 ### 6.1 Authentication & Authorization
 
-**Clerk Security Features:**
-- Multi-factor authentication (2FA) support
-- Session management
-- JWT with short expiry (1 hour)
-- Refresh tokens
-- Brute force protection
+**Strapi Users & Permissions Security:**
+- Multi-factor authentication (2FA via plugins)
+- Session management with JWT
+- JWT with configurable expiry (7 days default)
+- Refresh token support
+- Brute force protection via rate limiting
+- Password hashing with bcrypt
+- Email confirmation flow
+- Password reset with secure tokens
 
 **Strapi Security:**
-- JWT validation via Clerk
+- JWT validation via Users & Permissions plugin
 - Role-based access control (RBAC)
 - API rate limiting
 - CORS configuration
@@ -2437,17 +2491,17 @@ const madrichim = await strapi.entityService.findMany('api::madrih.madrih', {
 1. **Projekt inicializáció**
    - [ ] GitHub repository létrehozása
    - [ ] Frontend scaffold (Vite + React + TypeScript)
-   - [ ] Backend scaffold (Strapi with PostgreSQL)
-   - [ ] Clerk projekt létrehozása
+   - [ ] Backend scaffold (Strapi with MariaDB)
+   - [ ] OAuth providers beállítása (Google, Facebook)
 
 2. **Fejlesztői környezet setup**
-   - [ ] Docker compose (PostgreSQL local)
+   - [ ] Docker compose (MariaDB 10.11+ local)
    - [ ] ESLint + Prettier
    - [ ] Git hooks (Husky)
 
 3. **Core fejlesztés megkezdése**
    - [ ] Strapi content types létrehozása
-   - [ ] Clerk integráció mindkét oldalon
+   - [ ] Strapi Users & Permissions konfigurálása
    - [ ] Basic routing és layout
 
 ---

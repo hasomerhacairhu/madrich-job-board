@@ -55,15 +55,15 @@ Total:                             11 hét (MVP)
   - `backend/` - Strapi projekt inicializálás
   - `docs/` - Dokumentációk (már meglévő)
 - [ ] Development environment setup
-  - Docker Compose fájl (PostgreSQL, Redis opcionális)
+  - Docker Compose fájl (MariaDB 10.11+, Redis opcionális)
   - `.env.example` fájlok
   - ESLint + Prettier konfiguráció
   - Git hooks (Husky) - pre-commit linting
 - [ ] External services regisztráció
-  - **Clerk:** Fejlesztői projekt létrehozása (ingyenes, 10k MAU)
+  - **OAuth Providers:** Google Cloud Console, Facebook Developers (API credentials)
   - **Azure Portal:** Azure fiók (2000 USD kredit/év)
   - **Cloudflare:** Fiók létrehozása (ingyenes tier)
-  - **Azure PostgreSQL:** Flexible Server setup (Free tier 12 hó)
+  - **Azure Database for MariaDB:** Managed service setup (Azure kredit)
   - **Cloudflare Images:** Képfeltöltés setup (100k kép/hó ingyenes)
   - **Azure Communication Services:** Email setup (500 email/hó ingyenes)
 
@@ -101,7 +101,7 @@ Total:                             11 hét (MVP)
 
 **Napok 1-2: Strapi alapok**
 - [ ] Strapi v4 telepítése és konfiguráció
-- [ ] PostgreSQL kapcsolat beállítása
+- [ ] MariaDB kapcsolat beállítása
 - [ ] TypeScript aktiválás
 - [ ] Cloudflare Images plugin setup (file upload)
 - [ ] Azure Communication Services email plugin
@@ -110,12 +110,12 @@ Total:                             11 hét (MVP)
 - [ ] Első admin user létrehozása
 
 **Napok 3-4: Content Types (Part 1)**
-- [ ] User content type kiterjesztése
-  - `clerkId` mező
-  - `role` enum (madrih/employer/admin)
-- [ ] Skill content type
+- [ ] User content type (Strapi Users & Permissions)
+  - Roles: Public, Madrih, Employer, Dual, Admin
+  - Email confirmation enabled
+- [ ] MadrihSkill és CivilSkill content types
   - Schema definition
-  - Seed script létrehozása (előre definiált skill-ek)
+  - Seed script létrehozása (Inquirer-based interactive)
 - [ ] Madrih content type
   - Schema definition (`schema.json`)
   - Components: `ActiveYear`, `Language`
@@ -125,18 +125,19 @@ Total:                             11 hét (MVP)
   - Schema definition
   - Relations: User
 
-**Nap 5: Clerk Auth Integration**
-- [ ] Clerk middleware Strapi-ban
-  - JWT validation
-  - User creation/sync Clerk-ből
-- [ ] RBAC middleware (role check)
+**Nap 5: Strapi Auth Configuration**
+- [ ] OAuth providers setup (Google, Facebook)
+  - Configure client IDs and secrets
+  - Redirect URIs setup
+- [ ] JWT token configuration (access + refresh)
+- [ ] RBAC policies (role check middleware)
 - [ ] Test endpoints létrehozása auth teszteléshez
 
 **Deliverables:**
-- ✅ Strapi futó backend PostgreSQL-lel
-- ✅ Content types: User, Skill, Madrih, Employer
-- ✅ Clerk authentication működik
-- ✅ Seed data: Skills
+- ✅ Strapi futó backend MariaDB-vel
+- ✅ Content types: User, MadrihSkill, CivilSkill, Madrih, Employer
+- ✅ Strapi Users & Permissions configured with OAuth
+- ✅ Seed data: MadrihSkill és CivilSkill
 
 ### Hét 3: Frontend Core
 
@@ -156,10 +157,12 @@ Total:                             11 hét (MVP)
   - Base URL
   - Interceptors (JWT token injection)
 
-**Napok 3-4: Clerk Integration & Layout**
-- [ ] `@clerk/clerk-react` telepítés és konfiguráció
-- [ ] ClerkProvider setup
-- [ ] Sign Up / Sign In komponensek
+**Napok 3-4: Authentication & Layout**
+- [ ] Strapi auth integration
+  - Login/Register komponensek
+  - OAuth buttons (Google, Facebook)
+  - JWT token management (localStorage)
+  - useAuth hook (context)
 - [ ] Role selection flow (madrih vs employer)
 - [ ] Layout komponensek
   - PublicLayout (Header, Footer)
@@ -178,7 +181,7 @@ Total:                             11 hét (MVP)
 
 **Deliverables:**
 - ✅ React app futó Vite-tal
-- ✅ Clerk authentication működik
+- ✅ Strapi authentication integration (email + OAuth)
 - ✅ Basic layout komponensek
 - ✅ Landing page (mock data-val)
 - ✅ Routing struktúra
@@ -477,14 +480,14 @@ Total:                             11 hét (MVP)
   - Environment variables
   - Preview deployments
 - [ ] Railway/Render deployment (backend)
-  - PostgreSQL provisioning
+  - MariaDB provisioning
   - Environment variables
   - SSL certificates
 - [ ] Cloudinary production setup
 - [ ] Email service (production mode)
-- [ ] Clerk production environment
+- [ ] OAuth production credentials (Google, Facebook)
 - [ ] Database migration to production
-- [ ] Seed data (Skills) in production
+- [ ] Seed data (MadrihSkill és CivilSkill) in production
 
 **Napok 6-7: Beta Testing**
 - [ ] Soft launch with small user group (10-20 madrichim, 5 employers)
@@ -692,10 +695,10 @@ Total:                             11 hét (MVP)
 |--------------|------|--------------|--------------|
 | **Cloudflare Pages** | Ingyenes | $0 | $0 |
 | **Azure App Service** | Free → B1 | $0-13 | $0-156 |
-| **Azure PostgreSQL** | B1ms Free tier | $0 | $0 |
+| **Azure Database for MariaDB** | B1ms | $0 | $0 |
 | **Cloudflare Images** | Ingyenes | $0 | $0 |
 | **Azure Communication Services** | Email | $0-5 | $0-60 |
-| **Clerk** | Ingyenes | $0 | $0 |
+| **Strapi Users & Permissions** | Native | $0 | $0 |
 | **Azure App Insights** | Ingyenes | $0 | $0 |
 | **Domain + SSL** | - | - | $15 |
 | **ÖSSZESEN (MVP)** | - | **$0-18** | **$15-231** |
@@ -705,7 +708,7 @@ Total:                             11 hét (MVP)
 **Hosszú távú (2. év):**
 - Ha van Azure kredit: $0-18/hó
 - Ha nincs: ~$25-40/hó ($300-480/év)
-  - PostgreSQL B1ms: $12/hó
+  - MariaDB B1ms: $12/hó
   - App Service B1: $13/hó
   - Email + egyéb: $0-15/hó
 
@@ -776,24 +779,24 @@ Total:                             11 hét (MVP)
 **Goals:** Infrastructure setup, authentication working
 
 **User Stories:**
-- As a developer, I want a running Strapi backend with PostgreSQL
-- As a developer, I want Clerk authentication integrated
+- As a developer, I want a running Strapi backend with MariaDB
+- As a developer, I want Strapi authentication integrated
 - As a user, I want to sign up and choose my role (madrih/employer)
 - As a user, I want to see a landing page
 
 **Tasks:**
 1. Setup Strapi project
-2. Configure PostgreSQL
+2. Configure MariaDB
 3. Create User, Skill content types
 4. Seed Skills data
-5. Integrate Clerk in frontend
+5. Configure Strapi OAuth providers
 6. Create landing page
 7. Setup routing
 
 **Definition of Done:**
 - [ ] Backend running on localhost:1337
 - [ ] Frontend running on localhost:5173
-- [ ] User can register via Clerk
+- [ ] User can register via Strapi (email or OAuth)
 - [ ] Landing page visible
 
 ---
